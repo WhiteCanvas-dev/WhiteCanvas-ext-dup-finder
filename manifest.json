@@ -1,0 +1,37 @@
+{
+  "id": "dup-finder",
+  "name": "Duplicate Finder",
+  "description": "管理しているファイルから内容が同じもの（ハッシュ一致。ファイル名は見ない）を探し、専用タブに 1 組 = 横 1 行で並べます。残すものを選んで、他をゴミ箱へ移すか完全に削除できます。",
+  "author": "WhiteCanvas Dev",
+  "version": "0.3.0",
+  "minAppVersion": "0.1.0",
+  "type": "plugin",
+  "permissions": ["media:read", "media:delete"],
+  "entry": "plugins/main.js",
+  "hooks": ["app-started"],
+  "provides": [
+    "dupFinder.sources",
+    "dupFinder.sizeGroups",
+    "dupFinder.hashChunk",
+    "dupFinder.hashGroups",
+    "dupFinder.details",
+    "dupFinder.delete",
+    "dupFinder.loadResult",
+    "dupFinder.saveResult",
+    "dupFinder.cancel"
+  ],
+  "pages": {
+    "main": {
+      "html": "pages/main.html",
+      "js": "pages/main.js",
+      "css": "pages/main.css"
+    }
+  },
+  "locales": {
+    "ja": "locales/ja.json",
+    "en": "locales/en.json"
+  },
+  "group": "tools",
+  "tags": ["duplicate", "hash", "cleanup"],
+  "icon": "<svg viewBox=\"0 0 24 24\" fill=\"none\" xmlns=\"http://www.w3.org/2000/svg\"><rect x=\"3\" y=\"6\" width=\"11\" height=\"14\" rx=\"2\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M8 6V5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-5\" stroke=\"currentColor\" stroke-width=\"1.5\"/><path d=\"M6.5 13l2 2 3.5-4\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"
+}

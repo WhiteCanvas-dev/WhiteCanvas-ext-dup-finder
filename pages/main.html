@@ -1,0 +1,27 @@
+<div class="df">
+  <header class="df-head">
+    <h1 class="df-title" data-i18n="dupFinder.title"></h1>
+    <div class="df-controls">
+      <details class="df-sources" id="df-sources">
+        <summary><span data-i18n="dupFinder.sources.label"></span>: <span id="df-sources-summary"></span></summary>
+        <div class="df-sources__list" id="df-sources-list"></div>
+      </details>
+      <button type="button" class="df-btn df-btn--primary" id="df-start" data-i18n="dupFinder.scan.start"></button>
+      <button type="button" class="df-btn" id="df-stop" data-i18n="dupFinder.scan.stop" hidden></button>
+      <label class="df-perm"><input type="checkbox" id="df-permanent" /> <span data-i18n="dupFinder.permanent.label"></span></label>
+    </div>
+    <div class="df-status">
+      <span id="df-status-text" class="df-status__text"></span>
+    </div>
+  </header>
+  <div class="df-confirm" id="df-confirm" role="alertdialog" hidden>
+    <span id="df-confirm-text"></span>
+    <button type="button" class="df-btn df-btn--danger" id="df-confirm-ok" data-i18n="dupFinder.confirm.ok"></button>
+    <button type="button" class="df-btn" id="df-confirm-cancel" data-i18n="dupFinder.confirm.cancel"></button>
+  </div>
+  <div class="df-loading" id="df-loading" role="status" aria-live="polite" hidden>
+    <p class="df-loading__text" id="df-loading-text"></p>
+    <div class="df-loading__track"><div class="df-loading__bar" id="df-loading-bar"></div></div>
+  </div>
+  <main class="df-groups" id="df-groups"></main>
+</div>
