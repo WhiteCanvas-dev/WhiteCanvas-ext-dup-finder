@@ -31,7 +31,7 @@ After the first search, the button reads "Search again". Only files that are new
 
 ## Good to know
 
-- Check "Delete permanently (skip the trash; cannot be undone)" to delete files instead of moving them to the trash. While it is checked, every delete button on the page deletes permanently, including "Move this group to trash". A confirmation is shown first.
+- Check "Delete permanently (skip the trash; cannot be undone)" to delete files instead of moving them to the trash. While it is checked, the delete buttons turn red and read "Delete this group permanently", "Keep this, delete the others permanently", and "Delete permanently". A confirmation is shown first.
 - Files inside archives are not compared one by one. Duplicates are found per archive file.
 - Files that were trashed, removed, or changed after the search drop out of the saved results. New duplicates appear only after "Search again".
 - This extension is not bundled with WhiteCanvas. Install it from Browse in the Extension panel.

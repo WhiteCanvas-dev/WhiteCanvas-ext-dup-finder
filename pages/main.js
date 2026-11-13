@@ -252,7 +252,7 @@
     var sel = selectedId ? g.items.filter(function (it) { return it.id === selectedId; })[0] : null;
     return '<section class="df-group" data-hash="' + esc(g.hash) + '">' +
       '<div class="df-group__head"><span>' + esc(t('dupFinder.group.header', { size: formatSize(g.items[0].size), count: g.items.length })) + '</span>' +
-      '<button type="button" class="df-btn" data-act="trash-group" data-hash="' + esc(g.hash) + '">' + esc(t('dupFinder.group.trashAll')) + '</button></div>' +
+      '<button type="button" class="df-btn' + (isPermanent() ? ' df-btn--danger' : '') + '" data-act="trash-group" data-hash="' + esc(g.hash) + '">' + esc(t(isPermanent() ? 'dupFinder.group.deleteAll' : 'dupFinder.group.trashAll')) + '</button></div>' +
       '<div class="df-group__items">' + cards + '</div>' +
       (sel ? renderSelected(g, sel) : '') +
       '</section>';
@@ -260,11 +260,11 @@
 
   // 選んだカードへの操作。情報（場所・サイズ・タグ等）はコアの右パネルに出す（wcPage.panel.setMedia）ので、ここはボタンだけ
   function renderSelected(g, it) {
-    var permanent = $('df-permanent').checked;
+    var permanent = isPermanent();
     return '<div class="df-selected">' +
       '<span class="df-selected__name" title="' + esc(it.path || it.filename) + '">' + esc(it.filename) + '</span>' +
       '<div class="df-selected__actions">' +
-      '<button type="button" class="df-btn df-btn--primary" data-act="keep" data-hash="' + esc(g.hash) + '" data-id="' + esc(it.id) + '">' + esc(t('dupFinder.item.keepOthers')) + '</button>' +
+      '<button type="button" class="df-btn df-btn--primary" data-act="keep" data-hash="' + esc(g.hash) + '" data-id="' + esc(it.id) + '">' + esc(t(permanent ? 'dupFinder.item.keepOthersDelete' : 'dupFinder.item.keepOthers')) + '</button>' +
       '<button type="button" class="df-btn' + (permanent ? ' df-btn--danger' : '') + '" data-act="remove" data-hash="' + esc(g.hash) + '" data-id="' + esc(it.id) + '">' +
       esc(t(permanent ? 'dupFinder.item.delete' : 'dupFinder.item.trash')) + '</button>' +
       '<button type="button" class="df-btn" data-act="view" data-hash="' + esc(g.hash) + '" data-id="' + esc(it.id) + '">' + esc(t('dupFinder.item.view')) + '</button>' +
@@ -281,6 +281,10 @@
   // ── 操作 ──────────────────────────────────────────────────────
   function findGroup(hash) {
     return state.groups.filter(function (g) { return g.hash === hash; })[0] || null;
+  }
+
+  function isPermanent() {
+    return $('df-permanent').checked;
   }
 
   // 完全削除は確認を挟む（sandbox では window.confirm が使えないので、ページ内の確認バーで）
@@ -385,8 +389,14 @@
   $('df-stop').addEventListener('click', function () { state.stopRequested = true; });
   $('df-groups').addEventListener('click', onGroupsClick);
   $('df-groups').addEventListener('dblclick', onGroupsDblClick);
-  // 「完全に削除」の切り替えはボタンの文言が変わるだけなので、選択中の組のボタンだけ作り直す
+  // 「完全に削除」を切り替えたら、削除するボタン（組の見出し・選択中のファイル）の文言と色を合わせる。
+  // ゴミ箱へ移すのか完全に消すのかを、押す前のボタンで分かるようにする（T189）
   $('df-permanent').addEventListener('change', function () {
+    var permanent = isPermanent();
+    Array.prototype.forEach.call(document.querySelectorAll('[data-act="trash-group"]'), function (btn) {
+      btn.textContent = t(permanent ? 'dupFinder.group.deleteAll' : 'dupFinder.group.trashAll');
+      btn.classList.toggle('df-btn--danger', permanent);
+    });
     Object.keys(state.selected).forEach(function (h) {
       var g = findGroup(h);
       if (g) updateSelection(g);
