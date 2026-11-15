@@ -37,5 +37,6 @@
   "dupFinder.loading": "結果を読み込んでいます… {done} / {total} 組",
   "dupFinder.loadFailed": "結果を読み込めませんでした: {error}",
   "dupFinder.loadingStart": "結果を読み込んでいます…",
-  "dupFinder.scan.rescan": "再検索"
+  "dupFinder.scan.rescan": "再検索",
+  "dupFinder.manifest.description": "管理しているファイルから内容が同じもの（ハッシュ一致。ファイル名は見ない）を探し、専用タブに 1 組 = 横 1 行で並べます。残すものを選んで、他をゴミ箱へ移すか完全に削除できます。"
 }
