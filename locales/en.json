@@ -38,5 +38,5 @@
   "dupFinder.loadFailed": "Could not load the results: {error}",
   "dupFinder.loadingStart": "Loading results…",
   "dupFinder.scan.rescan": "Search again",
-  "dupFinder.manifest.description": "Finds files with identical contents (by hash; file names are ignored) among the files you manage, and lists each set on one row in its own tab. Choose which to keep, then move the rest to the trash or delete them permanently."
+  "dupFinder.manifest.description": "Finds files with identical contents and lines them up set by set. Pick what to keep and move the rest to the trash."
 }

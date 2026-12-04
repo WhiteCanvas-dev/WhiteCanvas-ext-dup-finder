@@ -1,10 +1,10 @@
 {
   "id": "dup-finder",
   "name": "Duplicate Finder",
-  "description": "管理しているファイルから内容が同じもの（ハッシュ一致。ファイル名は見ない）を探し、専用タブに 1 組 = 横 1 行で並べます。残すものを選んで、他をゴミ箱へ移すか完全に削除できます。",
+  "description": "中身が同じファイルを探して 1 組ずつ並べます。残すものを選んで、ほかをゴミ箱へ移せます。",
   "descriptionKey": "dupFinder.manifest.description",
   "author": "WhiteCanvas Dev",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "minAppVersion": "0.1.0",
   "type": "plugin",
   "permissions": ["media:read", "media:delete"],
