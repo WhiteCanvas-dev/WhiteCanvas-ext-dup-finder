@@ -1,11 +1,23 @@
 <div class="df">
   <header class="df-head">
     <h1 class="df-title" data-i18n="dupFinder.title"></h1>
+    <!-- 探し方（T354）: 中身が同じ（ハッシュ）/ 名前が似ている。結果はそれぞれ別に覚える -->
+    <div class="df-modes" role="tablist">
+      <button type="button" class="df-mode df-mode--active" role="tab" data-mode="hash" data-i18n="dupFinder.mode.hash"></button>
+      <button type="button" class="df-mode" role="tab" data-mode="name" data-i18n="dupFinder.mode.name"></button>
+    </div>
     <div class="df-controls">
       <details class="df-sources" id="df-sources">
         <summary><span data-i18n="dupFinder.sources.label"></span>: <span id="df-sources-summary"></span></summary>
         <div class="df-sources__list" id="df-sources-list"></div>
       </details>
+      <!-- 名前が似ているものの対象の種類（既定は書庫と動画。画像は連番や AI 画像の名前が多いので、選んだときだけ） -->
+      <span class="df-types" id="df-types" hidden>
+        <span><span data-i18n="dupFinder.types.label"></span>:</span>
+        <label><input type="checkbox" value="archive" checked /> <span data-i18n="dupFinder.types.archive"></span></label>
+        <label><input type="checkbox" value="video" checked /> <span data-i18n="dupFinder.types.video"></span></label>
+        <label><input type="checkbox" value="image" /> <span data-i18n="dupFinder.types.image"></span></label>
+      </span>
       <button type="button" class="df-btn df-btn--primary" id="df-start" data-i18n="dupFinder.scan.start"></button>
       <button type="button" class="df-btn" id="df-stop" data-i18n="dupFinder.scan.stop" hidden></button>
       <label class="df-perm"><input type="checkbox" id="df-permanent" /> <span data-i18n="dupFinder.permanent.label"></span></label>

@@ -15,6 +15,9 @@
   var DETAIL_CHUNK = 200;
 
   var state = {
+    // 探し方（T354）: 'hash' = 中身が同じ / 'name' = 名前が似ている。結果はそれぞれ別に持ち、切り替えで入れ替える
+    mode: 'hash',
+    results: { hash: undefined, name: undefined }, // 読み込んだ結果（undefined = まだ読んでいない）
     sources: [],
     selectedSources: null, // null = すべて
     groups: [], // [{ hash, items: [detail] }]
@@ -113,6 +116,7 @@
 
   function scan() {
     if (state.scanning) return;
+    if (state.mode === 'name') { scanNames(); return; }
     var libraryIds = state.selectedSources || [];
     if (state.selectedSources && state.selectedSources.length === 0) return;
     state.stopRequested = false;
@@ -158,14 +162,79 @@
       });
   }
 
+  // 名前が似ているものを探す（T354）。名前は本体の台本が何ページかに分けて集め（途中で止められるように）、最後に組にする
+  function selectedTypes() {
+    return Array.prototype.slice.call(document.querySelectorAll('#df-types input:checked')).map(function (cb) { return cb.value; });
+  }
+
+  function scanNames() {
+    var libraryIds = state.selectedSources || [];
+    if (state.selectedSources && state.selectedSources.length === 0) return;
+    var types = selectedTypes();
+    if (types.length === 0) { setStatus(t('dupFinder.types.none')); return; }
+    state.stopRequested = false;
+    setScanning(true);
+    setStatus('');
+    var failure = null;
+    var count = 0;
+    var total = 0;
+    var next = function (offset) {
+      if (state.stopRequested) return Promise.reject(new Error('__stopped__'));
+      setLoading(t('dupFinder.scan.names', { count: count, total: total }), total ? count / total : undefined);
+      return wcPage.call('dupFinder.namePage', { libraryIds: libraryIds, types: types, offset: offset }).then(function (r) {
+        count += r.read;
+        total = r.total || total;
+        return r.done ? null : next(offset + r.read);
+      });
+    };
+    next(0)
+      .then(function () {
+        setLoading(t('dupFinder.scan.grouping'), 1);
+        return wcPage.call('dupFinder.nameGroups', { libraryIds: libraryIds }).then(completeResult);
+      })
+      .catch(function (e) {
+        setLoading(null);
+        failure = e && e.message === '__stopped__'
+          ? t('dupFinder.scan.stopped')
+          : t('dupFinder.scan.failed', { error: e && e.message ? e.message : String(e) });
+      })
+      .then(function () {
+        setScanning(false);
+        if (failure) setStatus(failure);
+        else updateSummary();
+      });
+  }
+
   // 保存した結果（{ scannedAt, libraryIds, groups: [{ hash, items }] }。loadResult が今も有効なものだけに絞って返す）を描く
   function showResult(result) {
+    state.results[state.mode] = result || null;
     state.selected = {};
     if (state.panelId) showInPanel(null);
     state.scannedAt = result ? result.scannedAt : null;
     state.groups = result && Array.isArray(result.groups) ? result.groups : [];
     setLoading(null);
     render();
+  }
+
+  // 探し方を切り替える。まだ読んでいない探し方の結果は、保存したものを読む
+  function setMode(mode) {
+    if (state.scanning || mode === state.mode) return;
+    // 今の探し方の一覧（削除・除外を反映したもの）を覚えてから入れ替える
+    if (state.results[state.mode]) state.results[state.mode].groups = state.groups;
+    state.mode = mode;
+    document.querySelectorAll('.df-mode').forEach(function (b) {
+      var on = b.getAttribute('data-mode') === mode;
+      b.classList.toggle('df-mode--active', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+    $('df-types').hidden = mode !== 'name';
+    setStatus('');
+    if (state.results[mode] !== undefined) { showResult(state.results[mode]); return; }
+    setLoading(t('dupFinder.loadingStart'));
+    wcPage.call('dupFinder.loadResult', { mode: mode }).then(showResult).catch(function (e) {
+      showResult(null);
+      setStatus(t('dupFinder.loadFailed', { error: e && e.message ? e.message : String(e) }));
+    });
   }
 
   // 検索の直後（hashGroups の { scannedAt, libraryIds, groups: [{ hash, mediaIds }] }）: カードの情報を小分けに取って
@@ -191,14 +260,18 @@
         batch.forEach(function (g) {
           var items = g.mediaIds.map(function (id) { return byId[id]; }).filter(Boolean);
           // ゴミ箱に入った等で 2 件を割った組は出さない
-          if (items.length >= 2) all.push({ hash: g.hash, items: items });
+          if (items.length >= 2) {
+            var group = { hash: g.hash, items: items };
+            if (g.key) group.key = g.key; // 名前が似ているものの組（T354）は、整えた名前を見出しと除外に使う
+            all.push(group);
+          }
         });
         return step();
       });
     };
     return step().then(function () {
       var result = { scannedAt: raw.scannedAt, libraryIds: raw.libraryIds || [], groups: all };
-      return wcPage.call('dupFinder.saveResult', { result: result }).then(function () { showResult(result); });
+      return wcPage.call('dupFinder.saveResult', { mode: state.mode, result: result }).then(function () { showResult(result); });
     });
   }
 
@@ -218,8 +291,9 @@
   function updateSummary() {
     if (state.scanning) return;
     var files = state.groups.reduce(function (n, g) { return n + g.items.length; }, 0);
-    if (!state.scannedAt) setStatus(t('dupFinder.summary.never'));
-    else if (state.groups.length === 0) setStatus(t('dupFinder.summary.empty') + ' — ' + t('dupFinder.summary.scannedAt', { date: formatDate(state.scannedAt) }));
+    var byName = state.mode === 'name';
+    if (!state.scannedAt) setStatus(t(byName ? 'dupFinder.summary.neverName' : 'dupFinder.summary.never'));
+    else if (state.groups.length === 0) setStatus(t(byName ? 'dupFinder.summary.emptyName' : 'dupFinder.summary.empty') + ' — ' + t('dupFinder.summary.scannedAt', { date: formatDate(state.scannedAt) }));
     else setStatus(t('dupFinder.summary', { groups: state.groups.length, files: files }) + ' — ' + t('dupFinder.summary.scannedAt', { date: formatDate(state.scannedAt) }));
   }
 
@@ -239,6 +313,28 @@
     return document.querySelector('.df-group[data-hash="' + CSS.escape(hash) + '"]');
   }
 
+  function formatDuration(ms) {
+    var s = Math.round((Number(ms) || 0) / 1000);
+    var h = Math.floor(s / 3600);
+    var m = Math.floor((s % 3600) / 60);
+    var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+    return (h > 0 ? h + ':' + pad(m) : String(m)) + ':' + pad(s % 60);
+  }
+
+  // カードの下の基本の情報（T354。右パネルを開かなくても見比べられるように）。
+  // 0.3 までに保存した結果には解像度・長さ・更新日時が無いので、ある項目だけ出す（再検索で揃う）
+  function renderCardInfo(it) {
+    var folder = it.folder || (it.path ? String(it.path).replace(/[\\/][^\\/]*$/, '') : '');
+    var rows = [[t('dupFinder.card.size'), formatSize(it.size)]];
+    if (it.width && it.height) rows.push([t('dupFinder.card.resolution'), it.width + ' × ' + it.height]);
+    if (it.durationMs) rows.push([t('dupFinder.card.duration'), formatDuration(it.durationMs)]);
+    if (it.mtime) rows.push([t('dupFinder.card.mtime'), formatDate(it.mtime)]);
+    if (folder) rows.push([t('dupFinder.card.folder'), folder]);
+    return '<span class="df-card__info">' + rows.map(function (r) {
+      return '<span class="df-card__row"><span class="df-card__label">' + esc(r[0]) + '</span><span class="df-card__value" title="' + esc(r[1]) + '">' + esc(r[1]) + '</span></span>';
+    }).join('') + '</span>';
+  }
+
   function renderGroup(g) {
     var selectedId = state.selected[g.hash];
     var cards = g.items.map(function (it) {
@@ -247,11 +343,19 @@
         '<img class="df-card__thumb" alt="" loading="lazy" src="' + esc(wcPage.thumbUrl(it.id)) + '" />' +
         '<span class="df-card__name">' + esc(it.filename) + '</span>' +
         '<span class="df-card__source">' + esc(it.source) + '</span>' +
+        renderCardInfo(it) +
         '</button>';
     }).join('');
     var sel = selectedId ? g.items.filter(function (it) { return it.id === selectedId; })[0] : null;
+    // 名前が似ているものの組（T354）は大きさが揃わないので、見出しは整えた名前と件数・「別物として除外」を出す
+    var head = g.key
+      ? t('dupFinder.group.nameHeader', { name: g.key, count: g.items.length })
+      : t('dupFinder.group.header', { size: formatSize(g.items[0].size), count: g.items.length });
+    var exclude = g.key
+      ? '<button type="button" class="df-btn" data-act="exclude-name" data-hash="' + esc(g.hash) + '" title="' + esc(t('dupFinder.group.excludeNameHint')) + '">' + esc(t('dupFinder.group.excludeName')) + '</button>'
+      : '';
     return '<section class="df-group" data-hash="' + esc(g.hash) + '">' +
-      '<div class="df-group__head"><span>' + esc(t('dupFinder.group.header', { size: formatSize(g.items[0].size), count: g.items.length })) + '</span>' +
+      '<div class="df-group__head"><span class="df-group__title">' + esc(head) + '</span>' + exclude +
       '<button type="button" class="df-btn' + (isPermanent() ? ' df-btn--danger' : '') + '" data-act="trash-group" data-hash="' + esc(g.hash) + '">' + esc(t(isPermanent() ? 'dupFinder.group.deleteAll' : 'dupFinder.group.trashAll')) + '</button></div>' +
       '<div class="df-group__items">' + cards + '</div>' +
       (sel ? renderSelected(g, sel) : '') +
@@ -310,6 +414,7 @@
           var touched = g.items.some(function (it) { return gone[it.id]; });
           if (!touched) { kept.push(g); return; }
           var next = { hash: g.hash, items: g.items.filter(function (it) { return !gone[it.id]; }) };
+          if (g.key) next.key = g.key;
           var section = sectionOf(g.hash);
           if (next.items.length >= 2) {
             kept.push(next);
@@ -319,11 +424,31 @@
           }
         });
         state.groups = kept;
+        // もう一方の探し方の結果にも同じファイルがあるかもしれないので、次に切り替えたとき読み直す（本体の台本が両方から外してある）
+        state.results[state.mode === 'name' ? 'hash' : 'name'] = undefined;
         updateSummary();
         setStatus(t('dupFinder.deleted', { count: ids.length }));
       })
       .catch(function (e) {
         setStatus(t('dupFinder.deleteFailed', { error: e && e.message ? e.message : String(e) }));
+      });
+  }
+
+  // 名前が似ている組を「別物」として除外する（T354）。次の検索から出さない（新しいファイルが加わったら、もう一度出る）
+  function excludeGroup(g) {
+    var ids = g.items.map(function (it) { return it.id; });
+    wcPage.call('dupFinder.excludeName', { key: g.key, mediaIds: ids })
+      .then(function () {
+        if (state.selected[g.hash]) delete state.selected[g.hash];
+        if (state.panelId && ids.indexOf(state.panelId) >= 0) showInPanel(null);
+        state.groups = state.groups.filter(function (x) { return x.hash !== g.hash; });
+        var section = sectionOf(g.hash);
+        if (section) section.remove();
+        updateSummary();
+        setStatus(t('dupFinder.excluded', { name: g.key }));
+      })
+      .catch(function (e) {
+        setStatus(t('dupFinder.excludeFailed', { error: e && e.message ? e.message : String(e) }));
       });
   }
 
@@ -348,6 +473,8 @@
       requestDelete([id]);
     } else if (act === 'trash-group') {
       requestDelete(g.items.map(function (it) { return it.id; }));
+    } else if (act === 'exclude-name') {
+      excludeGroup(g);
     } else if (act === 'view') {
       wcPage.openViewer(id, g.items.map(function (it) { return it.id; }));
     }
@@ -389,6 +516,9 @@
   $('df-stop').addEventListener('click', function () { state.stopRequested = true; });
   $('df-groups').addEventListener('click', onGroupsClick);
   $('df-groups').addEventListener('dblclick', onGroupsDblClick);
+  document.querySelectorAll('.df-mode').forEach(function (b) {
+    b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); });
+  });
   // 「完全に削除」を切り替えたら、削除するボタン（組の見出し・選択中のファイル）の文言と色を合わせる。
   // ゴミ箱へ移すのか完全に消すのかを、押す前のボタンで分かるようにする（T189）
   $('df-permanent').addEventListener('change', function () {

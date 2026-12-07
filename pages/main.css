@@ -108,15 +108,16 @@
   background: var(--skin-bg-surface);
 }
 .df-group__head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; font-size: 12px; color: var(--skin-text-secondary); }
-.df-group__head > span { flex: 1; font-variant-numeric: tabular-nums; }
+.df-group__head > .df-group__title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 /* 1 組 = 横 1 行。多いときは横にスクロール */
 .df-group__items { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
 
 .df-card {
   /* 長いファイル名で幅が広がらないよう固定幅にする（ボタンは既定で中身の最小幅まで広がる） */
-  flex: 0 0 180px;
-  width: 180px;
+  /* 下に基本の情報（T354）を出すので、情報の値が読める幅にする */
+  flex: 0 0 220px;
+  width: 220px;
   min-width: 0;
   overflow: hidden;
   display: flex;
@@ -140,3 +141,20 @@
 .df-selected { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--skin-border); font-size: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .df-selected__name { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--skin-text-secondary); }
 .df-selected__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* カードの下の基本の情報（T354） */
+.df-card__info { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; padding-top: 5px; border-top: 1px solid var(--skin-border); }
+.df-card__row { display: flex; gap: 6px; font-size: 10.5px; line-height: 1.4; min-width: 0; }
+.df-card__label { flex: 0 0 auto; color: var(--skin-text-secondary); }
+.df-card__value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+
+/* 探し方の切り替え（T354）: 中身が同じ / 名前が似ている */
+.df-modes { display: inline-flex; margin: 0 0 10px; border: 1px solid var(--skin-border); border-radius: 6px; overflow: hidden; }
+.df-mode { padding: 5px 14px; border: 0; background: transparent; color: var(--skin-text-secondary); font: inherit; font-size: 12px; cursor: pointer; }
+.df-mode + .df-mode { border-left: 1px solid var(--skin-border); }
+.df-mode:hover { color: var(--skin-text-primary); }
+.df-mode--active { background: color-mix(in srgb, var(--skin-accent) 18%, transparent); color: var(--skin-text-primary); }
+
+.df-types { display: inline-flex; align-items: center; gap: 10px; font-size: 12px; color: var(--skin-text-secondary); }
+.df-types[hidden] { display: none; }
+.df-types label { display: inline-flex; align-items: center; gap: 4px; color: var(--skin-text-primary); }
